@@ -90,6 +90,39 @@ def kernel_paged_attention_2d(
     seq_idx = tl.program_id(0)
     kv_head_idx = tl.program_id(1)
 
+    if seq_idx == 0 and kv_head_idx == 0:
+        tl.device_print("======================================================================")
+        tl.device_print(" [TRITON COMPILER & SCALAR DEBUG] ISOLATED PERFORMANCE CONFIGURATION")
+        tl.device_print("======================================================================")
+        tl.device_print(" ├── [Meta Parameter] BLOCK_SIZE (Triton Tile Size): ", BLOCK_SIZE)
+        tl.device_print(" ├── [Meta Parameter] PHYSICAL_BLOCK_SIZE (vLLM Page): ", PHYSICAL_BLOCK_SIZE)
+        tl.device_print(" ├── [Meta Parameter] HEAD_SIZE (True Vector Dimension): ", HEAD_SIZE)
+        tl.device_print(" ├── [Meta Parameter] HEAD_SIZE_PADDED (Power of 2 Alloc): ", HEAD_SIZE_PADDED)
+        tl.device_print(" ├── [Meta Parameter] num_query_heads: ", num_query_heads)
+        tl.device_print(" ├── [Meta Parameter] num_queries_per_kv: ", num_queries_per_kv)
+        tl.device_print(" ├── [Meta Parameter] num_queries_per_kv_padded: ", num_queries_per_kv_padded)
+        tl.device_print(" ├── [Meta Parameter] x (Vector Pack Width): ", x)
+        tl.device_print(" ├── [Meta Parameter] USE_ALIBI_SLOPES: ", USE_ALIBI_SLOPES)
+        tl.device_print(" ├── [Meta Parameter] SLIDING_WINDOW: ", SLIDING_WINDOW)
+        tl.device_print(" ├── [Meta Parameter] USE_SINKS: ", USE_SINKS)
+        tl.device_print(" ├── [Meta Parameter] USE_FP8: ", USE_FP8)
+        tl.device_print(" ├── [Meta Parameter] filter_by_query_len: ", filter_by_query_len)
+        tl.device_print(" ├── [Input Scalar]   Mathematical SM Scale Factor: ", scale)
+        tl.device_print(" ├── [Memory Stride]  Query Array Matrix Stride 0: ", query_stride_0)
+        tl.device_print(" ├── [Memory Stride]  Query Array Matrix Stride 1: ", query_stride_1)
+        tl.device_print(" ├── [Memory Stride]  Output Array Matrix Stride 0: ", output_stride_0)
+        tl.device_print(" ├── [Memory Stride]  Output Array Matrix Stride 1: ", output_stride_1)
+        tl.device_print(" ├── [Memory Stride]  Block Tables Row Stride: ", block_table_stride)
+        tl.device_print(" ├── [Memory Stride]  Key Cache Layout Stride 0: ", stride_k_cache_0)
+        tl.device_print(" ├── [Memory Stride]  Key Cache Layout Stride 1: ", stride_k_cache_1)
+        tl.device_print(" ├── [Memory Stride]  Key Cache Layout Stride 2: ", stride_k_cache_2)
+        tl.device_print(" ├── [Memory Stride]  Key Cache Layout Stride 3: ", stride_k_cache_3)
+        tl.device_print(" ├── [Memory Stride]  Key Cache Layout Stride 4: ", stride_k_cache_4)
+        tl.device_print(" ├── [Memory Stride]  Value Cache Layout Stride 0: ", stride_v_cache_0)
+        tl.device_print(" ├── [Memory Stride]  Value Cache Layout Stride 1: ", stride_v_cache_1)
+        tl.device_print(" ├── [Memory Stride]  Value Cache Layout Stride 2: ", stride_v_cache_2)
+        tl.device_print(" └── [Memory Stride]  Value Cache Layout Stride 3: ", stride_v_cache_3)
+
     if filter_by_query_len:
         cur_batch_in_all_start_index = tl.load(query_start_len_ptr + seq_idx)
         cur_batch_in_all_stop_index = tl.load(query_start_len_ptr + seq_idx + 1)
@@ -137,6 +170,10 @@ def kernel_paged_attention_2d(
 
     # sequence len for this particular sequence
     seq_len = tl.load(seq_lens_ptr + seq_idx)
+
+    if kv_head_idx == 0:
+        tl.device_print(" ├── [Runtime Sequence Data] Sequence Index: ", seq_idx)
+        tl.device_print(" │   ├── Context Allocation Length (Tokens): ", seq_len)
 
     # alibi slope for this head
     if USE_ALIBI_SLOPES:
