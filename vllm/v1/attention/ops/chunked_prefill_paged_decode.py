@@ -418,14 +418,14 @@ def chunked_prefill_paged_decode(
         TRITON_BLOCK_SIZE = min(block_size, MAX_TRITON_BLOCK_SIZE) if is_pow2 else 32
         
         print(f"        |-- Physical Block Size: {real_block_size}")
-        print(f"        └── Selected Triton Tiling Block Size: {TRITON_BLOCK_SIZE}")
+        print(f"        |-- Selected Triton Tiling Block Size: {TRITON_BLOCK_SIZE}")
 
         if is_block_table_ptr:
             kv_element_size = key_cache.element_size()
             block_byte_stride = key_cache.stride(0) * kv_element_size
             base_addr = key_cache.data_ptr()
             processed_block_table = ((block_table - base_addr) // block_byte_stride).to(torch.int32)
-            print("        └── Pointer table resolved relative to physical base address.")
+            print("        |-- Pointer table resolved relative to physical base address.")
         else:
             processed_block_table = block_table.to(torch.int32)
 
