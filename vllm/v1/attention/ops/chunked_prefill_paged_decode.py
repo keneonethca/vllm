@@ -94,34 +94,34 @@ def kernel_paged_attention_2d(
         tl.device_print("======================================================================")
         tl.device_print(" [TRITON COMPILER & SCALAR DEBUG] ISOLATED PERFORMANCE CONFIGURATION")
         tl.device_print("======================================================================")
-        tl.device_print(" ├── [Meta Parameter] BLOCK_SIZE (Triton Tile Size): ", BLOCK_SIZE)
-        tl.device_print(" ├── [Meta Parameter] PHYSICAL_BLOCK_SIZE (vLLM Page): ", PHYSICAL_BLOCK_SIZE)
-        tl.device_print(" ├── [Meta Parameter] HEAD_SIZE (True Vector Dimension): ", HEAD_SIZE)
-        tl.device_print(" ├── [Meta Parameter] HEAD_SIZE_PADDED (Power of 2 Alloc): ", HEAD_SIZE_PADDED)
-        tl.device_print(" ├── [Meta Parameter] num_query_heads: ", num_query_heads)
-        tl.device_print(" ├── [Meta Parameter] num_queries_per_kv: ", num_queries_per_kv)
-        tl.device_print(" ├── [Meta Parameter] num_queries_per_kv_padded: ", num_queries_per_kv_padded)
-        tl.device_print(" ├── [Meta Parameter] x (Vector Pack Width): ", x)
-        tl.device_print(" ├── [Meta Parameter] USE_ALIBI_SLOPES: ", USE_ALIBI_SLOPES)
-        tl.device_print(" ├── [Meta Parameter] SLIDING_WINDOW: ", SLIDING_WINDOW)
-        tl.device_print(" ├── [Meta Parameter] USE_SINKS: ", USE_SINKS)
-        tl.device_print(" ├── [Meta Parameter] USE_FP8: ", USE_FP8)
-        tl.device_print(" ├── [Meta Parameter] filter_by_query_len: ", filter_by_query_len)
-        tl.device_print(" ├── [Input Scalar]   Mathematical SM Scale Factor: ", scale)
-        tl.device_print(" ├── [Memory Stride]  Query Array Matrix Stride 0: ", query_stride_0)
-        tl.device_print(" ├── [Memory Stride]  Query Array Matrix Stride 1: ", query_stride_1)
-        tl.device_print(" ├── [Memory Stride]  Output Array Matrix Stride 0: ", output_stride_0)
-        tl.device_print(" ├── [Memory Stride]  Output Array Matrix Stride 1: ", output_stride_1)
-        tl.device_print(" ├── [Memory Stride]  Block Tables Row Stride: ", block_table_stride)
-        tl.device_print(" ├── [Memory Stride]  Key Cache Layout Stride 0: ", stride_k_cache_0)
-        tl.device_print(" ├── [Memory Stride]  Key Cache Layout Stride 1: ", stride_k_cache_1)
-        tl.device_print(" ├── [Memory Stride]  Key Cache Layout Stride 2: ", stride_k_cache_2)
-        tl.device_print(" ├── [Memory Stride]  Key Cache Layout Stride 3: ", stride_k_cache_3)
-        tl.device_print(" ├── [Memory Stride]  Key Cache Layout Stride 4: ", stride_k_cache_4)
-        tl.device_print(" ├── [Memory Stride]  Value Cache Layout Stride 0: ", stride_v_cache_0)
-        tl.device_print(" ├── [Memory Stride]  Value Cache Layout Stride 1: ", stride_v_cache_1)
-        tl.device_print(" ├── [Memory Stride]  Value Cache Layout Stride 2: ", stride_v_cache_2)
-        tl.device_print(" └── [Memory Stride]  Value Cache Layout Stride 3: ", stride_v_cache_3)
+        tl.device_print(" |-- [Meta Parameter] BLOCK_SIZE (Triton Tile Size): ", BLOCK_SIZE)
+        tl.device_print(" |-- [Meta Parameter] PHYSICAL_BLOCK_SIZE (vLLM Page): ", PHYSICAL_BLOCK_SIZE)
+        tl.device_print(" |-- [Meta Parameter] HEAD_SIZE (True Vector Dimension): ", HEAD_SIZE)
+        tl.device_print(" |-- [Meta Parameter] HEAD_SIZE_PADDED (Power of 2 Alloc): ", HEAD_SIZE_PADDED)
+        tl.device_print(" |-- [Meta Parameter] num_query_heads: ", num_query_heads)
+        tl.device_print(" |-- [Meta Parameter] num_queries_per_kv: ", num_queries_per_kv)
+        tl.device_print(" |-- [Meta Parameter] num_queries_per_kv_padded: ", num_queries_per_kv_padded)
+        tl.device_print(" |-- [Meta Parameter] x (Vector Pack Width): ", x)
+        tl.device_print(" |-- [Meta Parameter] USE_ALIBI_SLOPES: ", USE_ALIBI_SLOPES)
+        tl.device_print(" |-- [Meta Parameter] SLIDING_WINDOW: ", SLIDING_WINDOW)
+        tl.device_print(" |-- [Meta Parameter] USE_SINKS: ", USE_SINKS)
+        tl.device_print(" |-- [Meta Parameter] USE_FP8: ", USE_FP8)
+        tl.device_print(" |-- [Meta Parameter] filter_by_query_len: ", filter_by_query_len)
+        tl.device_print(" |-- [Input Scalar]   Mathematical SM Scale Factor: ", scale)
+        tl.device_print(" |-- [Memory Stride]  Query Array Matrix Stride 0: ", query_stride_0)
+        tl.device_print(" |-- [Memory Stride]  Query Array Matrix Stride 1: ", query_stride_1)
+        tl.device_print(" |-- [Memory Stride]  Output Array Matrix Stride 0: ", output_stride_0)
+        tl.device_print(" |-- [Memory Stride]  Output Array Matrix Stride 1: ", output_stride_1)
+        tl.device_print(" |-- [Memory Stride]  Block Tables Row Stride: ", block_table_stride)
+        tl.device_print(" |-- [Memory Stride]  Key Cache Layout Stride 0: ", stride_k_cache_0)
+        tl.device_print(" |-- [Memory Stride]  Key Cache Layout Stride 1: ", stride_k_cache_1)
+        tl.device_print(" |-- [Memory Stride]  Key Cache Layout Stride 2: ", stride_k_cache_2)
+        tl.device_print(" |-- [Memory Stride]  Key Cache Layout Stride 3: ", stride_k_cache_3)
+        tl.device_print(" |-- [Memory Stride]  Key Cache Layout Stride 4: ", stride_k_cache_4)
+        tl.device_print(" |-- [Memory Stride]  Value Cache Layout Stride 0: ", stride_v_cache_0)
+        tl.device_print(" |-- [Memory Stride]  Value Cache Layout Stride 1: ", stride_v_cache_1)
+        tl.device_print(" |-- [Memory Stride]  Value Cache Layout Stride 2: ", stride_v_cache_2)
+        tl.device_print(" |-- [Memory Stride]  Value Cache Layout Stride 3: ", stride_v_cache_3)
 
     if filter_by_query_len:
         cur_batch_in_all_start_index = tl.load(query_start_len_ptr + seq_idx)
@@ -144,7 +144,7 @@ def kernel_paged_attention_2d(
     head_mask = query_head_idx < (kv_head_idx + 1) * num_queries_per_kv
     head_mask = head_mask & (query_head_idx < num_query_heads)
 
-    dim_mask = tl.where(tl.arange(0, HEAD_SIZE_PADDED) < HEAD_SIZE, 1, 0).to(tl.int1)
+    dim_mask = tl.where(tl.arange(0, HEAD_SIZE_PADDED) < HEAD_SIZE, 1, 0).to(tl.int1) # head dim
 
     # Q : (num_queries_per_kv, HEAD_SIZE,)
     Q = tl.load(
@@ -172,8 +172,8 @@ def kernel_paged_attention_2d(
     seq_len = tl.load(seq_lens_ptr + seq_idx)
 
     if kv_head_idx == 0:
-        tl.device_print(" ├── [Runtime Sequence Data] Sequence Index: ", seq_idx)
-        tl.device_print(" │   ├── Context Allocation Length (Tokens): ", seq_len)
+        tl.device_print(" |-- [Runtime Sequence Data] Sequence Index: ", seq_idx)
+        tl.device_print(" │   |-- Context Allocation Length (Tokens): ", seq_len)
 
     # alibi slope for this head
     if USE_ALIBI_SLOPES:
@@ -386,10 +386,10 @@ def chunked_prefill_paged_decode(
     print("\n" + "-"*50)
     print(" [CRITICAL LOG] ROUTING & CUSTOM KERNEL EVALUATION")
     print("-"*50)
-    print(f" ├── [Step 1] Initial ROCm C++ library support check: {rocm_custom_supported}")
-    print(f" ├── [Step 2] Native KV-Cache matrix layouts detected:  {has_native_layout}")
-    print(f" ├── [Step 3] Is Block Size ({block_size}) a Power of 2?:      {is_pow2}")
-    print(f" └── FINAL DECISION -> Use ROCm Custom Backend?:      {use_custom}\n")
+    print(f" |-- [Step 1] Initial ROCm C++ library support check: {rocm_custom_supported}")
+    print(f" |-- [Step 2] Native KV-Cache matrix layouts detected:  {has_native_layout}")
+    print(f" |-- [Step 3] Is Block Size ({block_size}) a Power of 2?:      {is_pow2}")
+    print(f" |-- FINAL DECISION -> Use ROCm Custom Backend?:      {use_custom}\n")
 
     if use_custom:
         print(" [DEBUG] Route: [ROCm Custom Paged Attention (C++ Backend)] Chosen.")
@@ -397,7 +397,7 @@ def chunked_prefill_paged_decode(
         max_num_partitions = (max_seq_len + _PARTITION_SIZE_ROCM - 1) // _PARTITION_SIZE_ROCM
         total_num_seq = block_table.shape[0]
         
-        print(f"        ├── Allocating tmp_output workspace shape: [{total_num_seq}, {num_query_heads}, {max_num_partitions}, {head_size}]")
+        print(f"        |-- Allocating tmp_output workspace shape: [{total_num_seq}, {num_query_heads}, {max_num_partitions}, {head_size}]")
         tmp_output = torch.empty(size=(total_num_seq, num_query_heads, max_num_partitions, head_size), dtype=query.dtype, device=output.device)
         exp_sums = torch.empty(size=(total_num_seq, num_query_heads, max_num_partitions), dtype=torch.float32, device=output.device)
         max_logits = torch.empty_like(exp_sums)
@@ -417,7 +417,7 @@ def chunked_prefill_paged_decode(
         MAX_TRITON_BLOCK_SIZE = 128
         TRITON_BLOCK_SIZE = min(block_size, MAX_TRITON_BLOCK_SIZE) if is_pow2 else 32
         
-        print(f"        ├── Physical Block Size: {real_block_size}")
+        print(f"        |-- Physical Block Size: {real_block_size}")
         print(f"        └── Selected Triton Tiling Block Size: {TRITON_BLOCK_SIZE}")
 
         if is_block_table_ptr:
