@@ -351,6 +351,11 @@ __global__ void __launch_bounds__(WvPrGrp* THRDS)
   #else
   constexpr bool use_mfma = false;
   #endif
+  #if defined(__GFX12__) 
+  constexpr bool use_wmma = (std::is_same_v<scalar_t, __hip_bfloat16>);
+  #else
+  constexpr bool use_wmma = false;
+  #endif
   using scalar8 =
       __attribute__((__vector_size__((A_CHUNK / 2) * sizeof(float)))) float;
   using half4 =
@@ -363,6 +368,8 @@ __global__ void __launch_bounds__(WvPrGrp* THRDS)
     half4 h4[A_CHUNK / 4];
     scalar8 h8;
   };
+
+  // printf("@@@ using wmma %d\n",(int) use_wmma);
 
   //----------------------------------------------------
   // Reserving 64/160 KB of LDS to have 1 WG / CU
@@ -450,14 +457,21 @@ __global__ void __launch_bounds__(WvPrGrp* THRDS)
       for (uint32_t k2 = 0; k2 < UNRL; k2++) {
         for (uint32_t n = 0; n < N; n++) {
           for (int y = 0; y < YTILE; y++) {
-            if constexpr (!use_mfma)
+            if constexpr (!use_mfma) {
               for (uint32_t b = 0; b < A_CHUNK / 2; b++) {
                 DOT2C(sum[n][y], bigA[n][k2].f[b], bigB[y][k2].f[b])
               }
-            else
-              for (uint32_t b = 0; b < A_CHUNK / 4; b++)
-                sum4[n][y] = __builtin_amdgcn_mfma_f32_4x4x4bf16_1k(
-                    bigA[n][k2].h4[b], bigB[y][k2].h4[b], sum4[n][y], 0, 0, 0);
+            } else {
+              if constexpr (!use_wmma) {
+                for (uint32_t b = 0; b < A_CHUNK / 4; b++)
+                  sum4[n][y] = __builtin_amdgcn_mfma_f32_4x4x4bf16_1k(
+                      bigA[n][k2].h4[b], bigB[y][k2].h4[b], sum4[n][y], 0, 0, 0);
+              } else {
+                // printf("@@@ using wmma 468\n");
+                sum4[n][y] = __builtin_amdgcn_wmma_f32_16x16x16_bf16_w32_gfx12(
+                  bigA[n][0].h8, bigB[y][0].h8, sum4[n][y]);
+              }
+            }
           }
         }
       }
@@ -467,43 +481,81 @@ __global__ void __launch_bounds__(WvPrGrp* THRDS)
     // Final reduction step using shuffle
     //----------------------------------------------------
     if constexpr (!use_mfma) {
-      for (int n = 0; n < N; n++) {
-        for (int y = 0; y < YTILE; y++) {
-          sum[n][y] += __builtin_amdgcn_mov_dpp(sum[n][y], 0x118, 0xf, 0xf,
-                                                1);  // row_shr8
-          sum[n][y] += __builtin_amdgcn_mov_dpp(sum[n][y], 0x114, 0xf, 0xf,
-                                                1);  // row_shr4
-          sum[n][y] += __builtin_amdgcn_mov_dpp(sum[n][y], 0x112, 0xf, 0xf,
-                                                1);  // row_shr2
-          sum[n][y] += __builtin_amdgcn_mov_dpp(sum[n][y], 0x111, 0xf, 0xf,
-                                                1);  // row_shr1
-  #if defined(__HIP__GFX9__)
-          sum[n][y] += __builtin_amdgcn_mov_dpp(sum[n][y], 0x142, 0xf, 0xf,
-                                                1);  // ROW_BCAST15
-          sum[n][y] += __builtin_amdgcn_mov_dpp(sum[n][y], 0x143, 0xf, 0xf,
-                                                1);  // ROW_BCAST31
-  #else
-          sum[n][y] += __shfl_xor(sum[n][y], 16);
-  #endif
-        }
-      }
-
-      if (threadIdx.x == (THRDS - 1)) {
-        scalar_t biases[N][YTILE] = {};
-        if (BIAS)
-          for (int n = 0; n < N; n++) {
-            for (int y = 0; y < YTILE; y++) {
-              biases[n][y] = BIAS[(m + y) % Bx + (n % By) * Bx];
-            }
-          }
+      if constexpr (!use_wmma) {
         for (int n = 0; n < N; n++) {
           for (int y = 0; y < YTILE; y++) {
-            if constexpr (std::is_same_v<scalar_t, half>) {
-              sum[n][y] += __half2float(biases[n][y]);
-            } else if constexpr (std::is_same_v<scalar_t, __hip_bfloat16>) {
-              sum[n][y] += __bfloat162float(biases[n][y]);
+            sum[n][y] += __builtin_amdgcn_mov_dpp(sum[n][y], 0x118, 0xf, 0xf,
+                                                  1);  // row_shr8
+            sum[n][y] += __builtin_amdgcn_mov_dpp(sum[n][y], 0x114, 0xf, 0xf,
+                                                  1);  // row_shr4
+            sum[n][y] += __builtin_amdgcn_mov_dpp(sum[n][y], 0x112, 0xf, 0xf,
+                                                  1);  // row_shr2
+            sum[n][y] += __builtin_amdgcn_mov_dpp(sum[n][y], 0x111, 0xf, 0xf,
+                                                1);  // row_shr1
+  #if defined(__HIP__GFX9__)
+            sum[n][y] += __builtin_amdgcn_mov_dpp(sum[n][y], 0x142, 0xf, 0xf,
+                                                  1);  // ROW_BCAST15
+            sum[n][y] += __builtin_amdgcn_mov_dpp(sum[n][y], 0x143, 0xf, 0xf,
+                                                  1);  // ROW_BCAST31
+  #else
+            sum[n][y] += __shfl_xor(sum[n][y], 16);
+  #endif
+          }
+        }
+
+        if (threadIdx.x == (THRDS - 1)) {
+          scalar_t biases[N][YTILE] = {};
+          if (BIAS)
+            for (int n = 0; n < N; n++) {
+              for (int y = 0; y < YTILE; y++) {
+                biases[n][y] = BIAS[(m + y) % Bx + (n % By) * Bx];
+              }
             }
-            C[m + y + n * M] = __float2s<scalar_t>(sum[n][y]);
+          for (int n = 0; n < N; n++) {
+            for (int y = 0; y < YTILE; y++) {
+              if constexpr (std::is_same_v<scalar_t, half>) {
+                sum[n][y] += __half2float(biases[n][y]);
+              } else if constexpr (std::is_same_v<scalar_t, __hip_bfloat16>) {
+                sum[n][y] += __bfloat162float(biases[n][y]);
+              }
+              C[m + y + n * M] = __float2s<scalar_t>(sum[n][y]);
+            }
+          }
+        }
+      } else {
+        #pragma unroll
+        for (int n = 0; n < N; n++) {
+          #pragma unroll
+          for (int y = 0; y < YTILE; y++) {
+            float accm = sum4[n][y][0];
+
+            accm += __builtin_amdgcn_mov_dpp(sum4[n][y][1], 0x101, 0xf, 0xf, 1);  // row_shl1
+            accm += __builtin_amdgcn_mov_dpp(sum4[n][y][2], 0x102, 0xf, 0xf, 1);  // row_shl2
+            accm += __builtin_amdgcn_mov_dpp(sum4[n][y][3], 0x103, 0xf, 0xf, 1);  // row_shl3
+            accm += __builtin_amdgcn_mov_dpp(accm, 0x104, 0xf, 0xf, 1);          // row_shl4
+            accm += __builtin_amdgcn_mov_dpp(accm, 0x108, 0xf, 0xf, 1);          // row_shl8
+            accm = __builtin_amdgcn_mov_dpp(accm, 0x11f, 0xf, 0xf, 1);           // row_shr15
+
+            accm += __shfl_xor(accm, 16);
+
+            sum4[n][y][0] = accm;
+          }
+        }
+
+        if (threadIdx.x == (THRDS - 1)) {
+          scalar_t biases[N][YTILE] = {};
+          if (BIAS) {
+            for (int n = 0; n < N; n++) {
+              for (int y = 0; y < YTILE; y++) {
+                biases[n][y] = BIAS[(m + y) % Bx + (n % By) * Bx];
+              }
+            }
+          }
+          for (int n = 0; n < N; n++) {
+            for (int y = 0; y < YTILE; y++) {
+              sum4[n][y][0] += __bfloat162float(biases[n][y]);
+              C[m + y + n * M] = __float2bfloat16(sum4[n][y][0]);
+            }
           }
         }
       }
