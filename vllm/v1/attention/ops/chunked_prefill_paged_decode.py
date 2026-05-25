@@ -173,7 +173,7 @@ def kernel_paged_attention_2d(
 
     if kv_head_idx == 0:
         tl.device_print(" |-- [Runtime Sequence Data] Sequence Index: ", seq_idx)
-        tl.device_print(" │   |-- Context Allocation Length (Tokens): ", seq_len)
+        tl.device_print(" |-- Context Allocation Length (Tokens): ", seq_len)
 
     # alibi slope for this head
     if USE_ALIBI_SLOPES:
